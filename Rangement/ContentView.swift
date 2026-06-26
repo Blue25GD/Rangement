@@ -9,69 +9,73 @@ import SwiftUI
 import PhotosUI
 import SwiftData
 
-let analysisLoadingDuration: Duration = .seconds(8)
+let analysisLoadingDuration: Duration = .seconds(25)
 
 struct ContentView: View {
     @State private var selectedItem: PhotosPickerItem?
     @State private var selectedImage: UIImage?
 
     @State private var showProgressScreen = false
-    @State private var showAnalysisScreen = false
+    @State private var navigateToAnalysis = false
+
     @State private var analysisResult: TidyingAnalysisResult?
     @State private var analysisError: String?
     @State private var analysisTask: Task<Void, Never>?
 
     var body: some View {
-        ZStack {
-            if showProgressScreen {
-                AnalysisProgressScreen(loadingDuration: analysisLoadingDuration)
+        NavigationStack {
+            ZStack {
+                if showProgressScreen {
+                    AnalysisProgressScreen(
+                        selectedImage: selectedImage!,
+                        loadingDuration: analysisLoadingDuration
+                    )
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                    .zIndex(1)
-            } else if showAnalysisScreen {
-                AnalysisScreen(
-                    selectedImage: selectedImage,
-                    analysisResult: analysisResult,
-                    analysisError: analysisError
-                )
-                .transition(.opacity.combined(with: .scale(scale: 1.02)))
-                .zIndex(1)
-            } else {
-                StartScreen(
-                    selectedImage: $selectedImage,
-                    selectedItem: $selectedItem
-                )
-                .transition(.opacity)
-                .onChange(of: selectedImage) { _, newImage in
-                    guard let newImage else {
-                        return
+                } else {
+                    StartScreen(
+                        selectedImage: $selectedImage,
+                        selectedItem: $selectedItem
+                    )
+                    .transition(.opacity)
+                    .onChange(of: selectedImage) { _, newImage in
+                        guard let newImage else { return }
+                        startAnalysis(for: newImage)
                     }
-
-                    startAnalysis(for: newImage)
-                }
-                .onChange(of: selectedItem) { _, newItem in
-                    Task {
-                        if let data = try? await newItem?.loadTransferable(type: Data.self),
-                           let image = UIImage(data: data) {
-                            await MainActor.run {
-                                selectedImage = image
+                    .onChange(of: selectedItem) { _, newItem in
+                        Task {
+                            if let data = try? await newItem?.loadTransferable(type: Data.self),
+                               let image = UIImage(data: data) {
+                                await MainActor.run {
+                                    selectedImage = image
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-        .animation(.easeInOut(duration: 0.65), value: showProgressScreen)
-        .animation(.easeInOut(duration: 0.65), value: showAnalysisScreen)
-        .onDisappear {
-            analysisTask?.cancel()
+            .navigationDestination(isPresented: $navigateToAnalysis) {
+                AnalysisScreen(
+                    selectedImage: selectedImage,
+                    analysisResult: analysisResult,
+                    analysisError: analysisError
+                )
+                .onDisappear {
+                    resetState()
+                }
+            }
+            .animation(.easeInOut(duration: 0.65), value: showProgressScreen)
+            .onDisappear {
+                analysisTask?.cancel()
+            }
         }
     }
 
     private func startAnalysis(for image: UIImage) {
         analysisTask?.cancel()
+
         analysisResult = nil
         analysisError = nil
-        showAnalysisScreen = false
+        navigateToAnalysis = false
 
         withAnimation(.easeInOut(duration: 0.35)) {
             showProgressScreen = true
@@ -83,24 +87,23 @@ struct ContentView: View {
 
             do {
                 let result = try await service.analyze(image: image)
+
                 await waitForMinimumLoadingTime(startedAt: startedAt)
 
-                guard !Task.isCancelled else {
-                    return
-                }
+                guard !Task.isCancelled else { return }
 
                 analysisResult = result
                 analysisError = nil
+
                 showCompletedAnalysis()
             } catch {
                 await waitForMinimumLoadingTime(startedAt: startedAt)
 
-                guard !Task.isCancelled else {
-                    return
-                }
+                guard !Task.isCancelled else { return }
 
                 analysisResult = nil
                 analysisError = error.localizedDescription
+
                 showCompletedAnalysis()
             }
         }
@@ -118,18 +121,31 @@ struct ContentView: View {
         try? await Task.sleep(for: .seconds(remainingSeconds))
     }
 
+    @MainActor
     private func showCompletedAnalysis() {
         withAnimation(.easeInOut(duration: 0.65)) {
             showProgressScreen = false
-            showAnalysisScreen = true
         }
+
+        navigateToAnalysis = true
+    }
+
+    private func resetState() {
+        selectedImage = nil
+        selectedItem = nil
+        analysisResult = nil
+        analysisError = nil
+        showProgressScreen = false
     }
 }
 
 private extension Duration {
     var secondsValue: Double {
-        let components = components
-        return Double(components.seconds) + Double(components.attoseconds) / 1_000_000_000_000_000_000
+        let durationComponents = components
+
+        return Double(durationComponents.seconds)
+        + Double(durationComponents.attoseconds)
+        / 1_000_000_000_000_000_000
     }
 }
 

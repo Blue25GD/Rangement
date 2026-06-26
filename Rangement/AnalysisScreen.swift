@@ -16,6 +16,17 @@ struct AnalysisScreen: View {
     private var tips: [TidyingTip] {
         analysisResult?.tips ?? []
     }
+    
+    private var progressColor: Color {
+        switch percentage {
+        case 0..<50:
+            return .red
+        case 50..<80:
+            return .orange
+        default:
+            return .green
+        }
+    }
 
     var body: some View {
         VStack(spacing: 28) {
@@ -83,7 +94,12 @@ struct AnalysisScreen: View {
                 .trim(from: 0, to: animatedProgress)
                 .stroke(
                     AngularGradient(
-                        colors: [.red, .orange, .pink, .red],
+                        colors: [
+                                        progressColor.opacity(0.7),
+                                        progressColor,
+                                        progressColor.opacity(0.85),
+                                        progressColor.opacity(0.7)
+                                    ],
                         center: .center,
                         startAngle: .degrees(-90),
                         endAngle: .degrees(270)

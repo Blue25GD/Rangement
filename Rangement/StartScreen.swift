@@ -19,6 +19,8 @@ struct StartScreen: View {
     private let softBlue = Color(red: 0.56, green: 0.77, blue: 0.91)
     private let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
 
+    @State private var showSettingsScreen = false
+    
     var body: some View {
         ZStack {
             Color(red: 0.96, green: 0.97, blue: 0.96)
@@ -40,32 +42,31 @@ struct StartScreen: View {
         .sheet(isPresented: $showCamera) {
             CameraPicker(image: $selectedImage)
         }
+        .sheet(isPresented: $showSettingsScreen) {
+            SettingsScreen()
+        }
     }
 
     private var heroHeader: some View {
         VStack(alignment: .leading, spacing: 0) {
+            
             HStack {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Rangement")
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundStyle(.black)
-
-                    Text("Step 1 of 3")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .padding(.top, 30)
-                }
-
                 Spacer()
-
-                Text("📸")
-                    .font(.system(size: 42))
-                    .frame(width: 78, height: 78)
-                    .background(Circle().fill(softBlue))
-                    .shadow(color: .black.opacity(0.12), radius: 12, x: 0, y: 8)
+                
+                Button {
+                    showSettingsScreen = true
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.title3)
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.glass)
             }
-
+            
             Spacer(minLength: 28)
+            
+            
 
             ZStack {
                 Circle()
@@ -77,28 +78,19 @@ struct StartScreen: View {
                     Image(systemName: "camera.viewfinder")
                         .font(.system(size: 42, weight: .semibold))
                         .foregroundStyle(accentColor)
-
-                    Text("Scan")
-                        .font(.system(size: 21, weight: .bold, design: .rounded))
-                        .foregroundStyle(accentColor)
                 }
             }
             .frame(maxWidth: .infinity)
 
-            Spacer(minLength: 34)
+            Spacer(minLength: 28)
 
-            Text("Take a photo of your room")
+            Text("Prenez une photo de votre pièce")
                 .font(.system(size: 42, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-                .padding(.bottom, 8)
-
-            Text("We will analyze the image and help you spot what to tidy first.")
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.82))
-                .lineSpacing(3)
-                .padding(.bottom, 8)
+//                .padding(.bottom, 8)
+                .padding(.all, 6)
         }
         .padding(.horizontal, 28)
         .padding(.top, 26)
@@ -128,10 +120,10 @@ struct StartScreen: View {
                     .frame(width: 32)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Take Photo")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                    Text("Prendre une photo")
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
 
-                    Text(cameraAvailable ? "Use your camera" : "Camera unavailable")
+                    Text(cameraAvailable ? "Avec la caméra" : "Camera unavailable")
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.72))
                 }
@@ -162,10 +154,15 @@ struct StartScreen: View {
                     .foregroundStyle(accentColor)
                     .frame(width: 32)
 
-                Text("Choose from Library")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .foregroundStyle(.gray)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Choisir une photo")
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                    
+                    Text("Depuis votre gallerie de photos")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                }.foregroundStyle(.gray)
 
+                    
                 Spacer()
             }
             .padding(.horizontal, 24)
